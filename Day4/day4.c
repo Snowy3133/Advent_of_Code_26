@@ -3,12 +3,10 @@
 #include <inttypes.h>
 #include "base.h"
 
-char* copy_sub_sequence(char* sequence, u32 size) {
-    char* sub_sequence = malloc(size * sizeof(char));
+void copy_sub_sequence(char* sequence, u32 size, char* sub_sequence) {
     for (u32 i = 0; i < size; i++) {
         sub_sequence[i] = sequence[i];
     }
-    return sub_sequence;
 }
 
 u32 does_sub_match(char* sequence, u32 seq_length, char* sub_sequence, u32 sub_seq_length) {
@@ -25,15 +23,13 @@ u32 does_sub_match(char* sequence, u32 seq_length, char* sub_sequence, u32 sub_s
     }
     return 1;
 }
-
     
-u32 min_length(char* sequence, u32 seq_length) {
+u32 min_length(char* sequence, u32 seq_length, char* sub_sequence) {
     for (u32 i = 1; i < seq_length; i++) {
-        char* sub_sequence = copy_sub_sequence(sequence, i);
+        copy_sub_sequence(sequence, i, sub_sequence);
         if (does_sub_match(sequence, seq_length, sub_sequence, i) == 1) {
             return i;
         }
-        free(sub_sequence);
     }
     return seq_length;
 }
@@ -44,6 +40,7 @@ u32 part1() {
     char ch;
     u32 size = 0;
     char* sequence = malloc(20 * sizeof(char));
+    char* sub_sequence = malloc(20 * sizeof(char));
     u32 lines = 4015;
 
     u32 total = 0;
@@ -53,12 +50,13 @@ u32 part1() {
             sequence[size] = ch;
             size++;
         }
-        total += min_length(sequence, size);
+        total += min_length(sequence, size, sub_sequence);
         size = 0;
     }
 
 
     free(sequence);
+    free(sub_sequence);
     
     return total;
 }
@@ -69,6 +67,7 @@ u32 part2() {
     char ch;
     u32 size = 0;
     char* sequence = malloc(4015*20 * sizeof(char));
+    char* sub_sequence = malloc(4015*20 * sizeof(char));
     u32 lines = 4015;
 
     u32 total = 0;
@@ -80,9 +79,10 @@ u32 part2() {
         }
     }
 
-    total += min_length(sequence, size);
+    total += min_length(sequence, size, sub_sequence);
 
     free(sequence);
+    free(sub_sequence);
     
     return total;
 }
