@@ -157,26 +157,18 @@ u32 get_buttons_from_file(vars** buttons) {
 //=============================================================================================
 
 
-u32 backtrack(u32 num, u32 count, u32 max, vars** buttons, u32 size, u32 seen_nums[]) {
-    
-    if (num >= 1000) {
+u32 dfs(u32 num, u32 count, vars **buttons, u32 size, u32 seen_nums[]) {
+    if (num >= 1000 || count > 3)
         return 0;
-    }
 
-    if (count >= max) {
-        if (seen_nums[num] == 0) {
-            seen_nums[num] = 1;
-            return num;
-        } else {
-            return 0;
-        }
-    }
-     
     u32 total = 0;
-
-    for (u32 i = 0; i < size; i++) {
-        total += backtrack(buttons[i]->op(num, buttons[i]), count + 1, max, buttons, size, seen_nums);
+    if (!seen_nums[num]) {
+        seen_nums[num] = 1;
+        total = num;
     }
+
+    for (u32 i = 0; i < size; i++)
+        total += dfs(buttons[i]->op(num, buttons[i]), count + 1, buttons, size, seen_nums);
 
     return total;
 }
@@ -213,7 +205,7 @@ u32 part1() {
 
     u32 seen_nums[1000] = {0};
 
-    u32 result = backtrack(0, 0, 3, buttons, size, seen_nums);
+    u32 result = dfs(0, 0, buttons, size, seen_nums);
 
     for (u32 i = 0; i < size; i++) {
         free(buttons[i]);
