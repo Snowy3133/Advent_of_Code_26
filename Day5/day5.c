@@ -1,6 +1,9 @@
 
 #include "base.h"
 
+//=============================================================================================
+//              Generic functions that can be customised for any microwave button
+//=============================================================================================
 
 typedef struct vars{
     u32 a, b;
@@ -70,6 +73,11 @@ u32 remove_last(u32 num, vars* var) {
 u32 do_nothing(u32 num, vars* var) {
     return num;
 }
+
+//=============================================================================================
+//              Read inputs from file and store all the appropriate functions
+//=============================================================================================
+
 
 vars* assign_function(FILE* fp) {
     int ch = fgetc(fp);
@@ -144,6 +152,11 @@ u32 get_buttons_from_file(vars** buttons) {
     return size;
 }
 
+//=============================================================================================
+//              DFS for part 1 with a button limit and flood with a number limit for part 2
+//=============================================================================================
+
+
 u32 backtrack(u32 num, u32 count, u32 max, vars** buttons, u32 size, u32 seen_nums[]) {
     
     if (num >= 1000) {
@@ -187,6 +200,11 @@ u32 flood(u32 num, vars** buttons, u32 size, u32 seen_nums[]) {
 
     return total;
 }
+
+//=============================================================================================
+//              Part 1 and part 2 solutions
+//=============================================================================================
+
 
 u32 part1() {
 
