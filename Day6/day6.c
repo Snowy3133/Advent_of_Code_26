@@ -170,53 +170,6 @@ u32 part1(nodes* connections) {
 
 #define NO_NODE ((u32)-1)
 
-u32 find_mid_point_of_nodes(nodes* connections, nodes** start_nodes, u32 amount_of_start_nodes) {
-
-    u32 middle = NO_NODE;
-    u32 full = (1u << amount_of_start_nodes) - 1;
-    u32 changed = 1;
-
-    u32 seen_nodes[MAX_NODES] = {0};
-    u32 seen_nodes_old[MAX_NODES];
-
-    for (u32 i = 0; i < amount_of_start_nodes; i++) {
-        seen_nodes[start_nodes[i] - connections] |= (1u << i);
-    }
-
-    nodes* current_node;
-
-   
-    while (middle == NO_NODE && changed) {
-        changed = 0;
-
-        copy_array(seen_nodes_old, seen_nodes, MAX_NODES);
-        for (u32 i = 0; i < MAX_NODES; i++) {
-            if (seen_nodes_old[i] == 0) continue;
-            if (connections[i].size == 0) continue;
-
-            current_node = &connections[i];
-
-            for (u32 j = 0; j < current_node->size; j++) {
-                u32 nb = current_node->neighbours[j];
-
-                if ((seen_nodes[nb] | seen_nodes_old[i]) == seen_nodes[nb]) continue;
-
-                
-                    seen_nodes[nb] |= seen_nodes_old[i];
-                    changed = 1;
-
-
-                if (seen_nodes[nb] == full && middle == NO_NODE) {
-                    middle = nb;
-                }
-            }
-        }
-    }
-
-
-    return middle;
-}
-
 void copy_int_array(i32* a, i32* b, u32 size) {
     for (u32 i = 0; i < size; i++) {
         a[i] = b[i];
@@ -311,8 +264,6 @@ void part2(nodes* connections) {
         }
     }
 
-    u32 grid[200][200];
-
     u32 a = 0;
     u32 b = min_index;
     i32 distance_a_to_b = min;
@@ -335,8 +286,6 @@ void part2(nodes* connections) {
 
         row = (u32) (d_total - distance_a_to_b) / 2;
         col = (u32) distance_to_a - row;
-
-        grid[row][col] = i;
 
         node = &connections[i];
         node->x = row;
