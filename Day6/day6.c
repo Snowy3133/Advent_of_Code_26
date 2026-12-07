@@ -343,7 +343,7 @@ void part2(nodes* connections) {
 
 
 i32 main(void) {
-    memory_arena* arena = arena_create(MiB(100));
+    memory_arena* arena = arena_create(MiB(1));
 
     nodes* connections = read_connections_from_file(arena);
     make_undirected(connections);
