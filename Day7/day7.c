@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 //================================================================================================================
 //                          Part 1
@@ -289,13 +290,81 @@ static void scale_row(matrix* mat, u32 row, f64 scale) {
     }
 }
 
-static void convert_to_row_echelon_form(matrix* mat, lookup t) {
+static void add_row_a_to_b(matrix* mat, u32 row_a, u32 row_b) {
+    if (row_a == row_b) return;
+
     for (u32 col = 0; col < mat->cols; col++) {
-
-
-
+        mat->data[col + mat->max_cols * row_b] += mat->data[col + mat->max_cols * row_a];
     }
 }
+
+static void swap_rows(matrix* mat, u32 row_a, u32 row_b) {
+    if (row_a == row_b) return;
+
+    for (u32 col = 0; col < mat->cols; col++) {
+        f64 temp = mat->data[col + mat->max_cols * row_a];
+        mat->data[col + mat->max_cols * row_a] = mat->data[col + mat->max_cols * row_b];
+        mat->data[col + mat->max_cols * row_b] = temp;
+    }
+}
+
+#define EPS 1e-9
+
+static void add_scaled_row(matrix* mat, u32 src, u32 dst, f64 factor) {
+    for (u32 col = 0; col < mat->cols; col++) {
+        mat->data[col + mat->max_cols * dst] += factor * mat->data[col + mat->max_cols * src];
+    }
+}
+
+static u32 convert_to_row_echelon_form(matrix* mat) {
+    u32 pivot_row = 0;
+    for (u32 col = 1; col < mat->cols && pivot_row < mat->rows; col++) {
+        u32 best = pivot_row;
+        for (u32 row = pivot_row + 1; row < mat->rows; row++) {
+            if (fabs(mat->data[col + mat->max_cols * row]) >
+                fabs(mat->data[col + mat->max_cols * best])) best = row;
+        }
+        if (fabs(mat->data[col + mat->max_cols * best]) < EPS) continue;
+
+        swap_rows(mat, pivot_row, best);
+        f64 pivot = mat->data[col + mat->max_cols * pivot_row];
+
+        for (u32 row = pivot_row + 1; row < mat->rows; row++) {
+            f64 val = mat->data[col + mat->max_cols * row];
+            if (fabs(val) < EPS) continue;
+            add_scaled_row(mat, pivot_row, row, -val / pivot);
+            mat->data[col + mat->max_cols * row] = 0.0;
+        }
+        pivot_row++;
+    }
+    return pivot_row;
+}
+
+
+static u32 convert_to_reduced_row_echelon_form(matrix* mat) {
+    u32 rank = convert_to_row_echelon_form(mat);
+
+    for (u32 pivot_row = rank; pivot_row-- > 0;) {
+
+        u32 pivot_col = 1;
+        while (fabs(mat->data[pivot_col + mat->max_cols * pivot_row]) < EPS) {
+            mat->data[pivot_col + mat->max_cols * pivot_row] = 0.0;
+            pivot_col++;
+        }
+
+        f64 pivot = mat->data[pivot_col + mat->max_cols * pivot_row];
+        scale_row(mat, pivot_row, 1.0 / pivot);
+        mat->data[pivot_col + mat->max_cols * pivot_row] = 1.0;
+
+        for (u32 row = 0; row < pivot_row; row++) {
+            f64 val = mat->data[pivot_col + mat->max_cols * row];
+            if (fabs(val) >= EPS) add_scaled_row(mat, pivot_row, row, -val);
+            mat->data[pivot_col + mat->max_cols * row] = 0.0;
+        }
+    }
+    return rank;
+}
+
 
 static void print_mat(matrix* mat) {
     printf("\n");
@@ -307,6 +376,16 @@ static void print_mat(matrix* mat) {
         printf("\n");
     }
     printf("\n");
+}
+
+f64 get_coord(memory_arena* arena, matrix* mat, lookup* t, const char* name) {
+    lookup_data* val = get_index(arena, t, name);
+    u32 col = val->index;
+
+    for (u32 row = 0; row < mat->rows; row++) {
+        if (fabs(mat->data[col + row * mat->max_rows]) > EPS) return mat->data[row * mat->max_rows];
+    }
+    return 0.0f;
 }
 
 static void part2(memory_arena* arena) {
@@ -322,9 +401,13 @@ static void part2(memory_arena* arena) {
     
     read_input_to_matrix(arena, t, x_mat, y_mat, "input.txt");
 
-    print_mat(x_mat);
-    scale_row(x_mat, 7, 0.5);
-    print_mat(x_mat);
+    convert_to_reduced_row_echelon_form(x_mat);
+    f64 x = get_coord(arena, x_mat, t, "X");
+    convert_to_reduced_row_echelon_form(y_mat);
+    f64 y = get_coord(arena, y_mat, t, "X");
+
+    printf("%.0f,%.0f\n", x, y);
+
 }
 
 
@@ -342,9 +425,11 @@ i32 main(void) {
 
     arena_destroy(arena);
 
-    arena = arena_create(MiB(50));
+    arena = arena_create(MiB(25));
 
     part2(arena);
+
+    arena_destroy(arena);
 
     return 0;
 }
