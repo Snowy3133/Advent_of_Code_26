@@ -4,6 +4,7 @@
 #include "arena.h"
 #include "arena.c"
 #include <string.h>
+#include <math.h>
 
 #define MAX_SEED_LENGTH 4000
 
@@ -84,6 +85,55 @@ static void part1(password* pass) {
     print_sub_string(pass->seed, start, end);
 }
 
+u64 get_N(u64 seed_length, u64 position) {
+    u64 relative_pos = position - seed_length + 1;
+
+    return (u64) ceilf((-1.0f + sqrtf(1.0f + 8.0f * relative_pos)) / 2.0f);
+}
+
+u64 get_distance_from_upper_N(u64 position, u64 N, u64 seed_length) {
+    u64 relative_pos = position - seed_length + 1;
+    u64 N_result = (N + 1) * (N) / 2;
+
+    u64 distance = N_result - relative_pos;
+
+    return distance;
+}
+
+u64 get_origin_position(u64 seed_length, u64 position) {
+        u64 origin_index = position;
+
+    while (origin_index >= seed_length) {
+        u64 N = get_N(seed_length, origin_index);
+
+        u64 distance = get_distance_from_upper_N(origin_index, N, seed_length);
+
+        origin_index = distance + N - 1;
+    }
+
+    return origin_index;
+}
+
+static void part2(memory_arena* arena, password* pass) {
+
+    u64 seed_length = pass->seed->length;
+
+    u64 new_start = (u64) pass->start + 100000000000000 - 1; 
+
+    char* password = PUSH_ARRAY(arena, char, pass->length+1);
+    password[pass->length] = '\0';
+
+    for (u64 i = 0; i < pass->length; i++) {
+        u64 password_letter_index = get_origin_position(seed_length, new_start+i);
+
+        char password_letter = pass->seed->data[password_letter_index];
+
+        password[i] = password_letter;
+    }
+
+    printf("%s \n", password);
+}
+
 i32 main(void) {
     
     memory_arena* arena = arena_create(MiB(10));
@@ -93,9 +143,15 @@ i32 main(void) {
     pass->seed->data = PUSH_ARRAY(arena, char, MAX_SEED_LENGTH);
 
     read_input(pass, "input.txt");
+    u32 original_length = pass->seed->length;
 
     part1(pass);
+    
+    pass->seed->length = original_length;
 
+    part2(arena, pass);
+
+    arena_destroy(arena);
     return 0;
 }
 
